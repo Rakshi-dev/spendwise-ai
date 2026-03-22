@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}AI Advisor – SpendWise AI{% endblock %}
+{% block page_title %}AI Financial Advisor{% endblock %}
+{% block content %}
+<!-- Score Card -->
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr);max-width:640px;margin-bottom:28px">
+  <div class="stat-card {% if advice.score >= 75 %}green{% elif advice.score >= 50 %}amber{% else %}red{% endif %}">
+    <div class="stat-icon {% if advice.score >= 75 %}green{% elif advice.score >= 50 %}amber{% else %}red{% endif %}">
+      <i class="fas fa-heartbeat"></i>
+    </div>
+    <div class="stat-value">{{ advice.score }}</div>
+    <div class="stat-label">Financial Health Score</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-rupee-sign"></i></div>
+   <div class="stat-value">₹{{ "%.0f"|format(advice.get('this_month_total',0)) }}</div>
+    <div class="stat-label">This Month's Spending</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon purple"><i class="fas fa-crown"></i></div>
+    <div class="stat-value" style="font-size:18px">{{ advice.top_category }}</div>
+    <div class="stat-label">Top Category</div>
+  </div>
+</div>
+
+<!-- Warnings -->
+{% if advice.warnings %}
+<div class="card mb-4" style="border-color:rgba(245,158,11,.25);background:rgba(245,158,11,.04)">
+  <div class="card-header">
+    <span class="card-title" style="color:var(--amber)"><i class="fas fa-exclamation-triangle"></i> Alerts & Warnings</span>
+  </div>
+  {% for w in advice.warnings %}
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)">
+    <div style="width:32px;height:32px;border-radius:10px;background:rgba(245,158,11,.15);color:var(--amber);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fas fa-bell"></i></div>
+    <p style="font-size:14px;line-height:1.7">{{ w|safe }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Insights -->
+{% if advice.insights %}
+<div class="card mb-4" style="border-color:rgba(16,185,129,.2)">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-chart-bar text-accent"></i> Spending Insights</span>
+  </div>
+  {% for ins in advice.insights %}
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)">
+    <div style="width:32px;height:32px;border-radius:10px;background:rgba(16,185,129,.15);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fas fa-info-circle"></i></div>
+    <p style="font-size:14px;line-height:1.7">{{ ins|safe }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Tips -->
+{% if advice.tips %}
+<div class="card" style="border-color:rgba(139,92,246,.2)">
+  <div class="card-header">
+    <span class="card-title" style="color:var(--purple)"><i class="fas fa-lightbulb"></i> Saving Tips & Recommendations</span>
+  </div>
+  {% for tip in advice.tips %}
+  <div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)">
+    <div style="width:32px;height:32px;border-radius:10px;background:rgba(139,92,246,.15);color:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fas fa-star"></i></div>
+    <p style="font-size:14px;line-height:1.7">{{ tip|safe }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

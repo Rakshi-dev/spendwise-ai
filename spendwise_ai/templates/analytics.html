@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Analytics – SpendWise AI{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block content %}
+<!-- Summary Stats -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-rupee-sign"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(total_spent) }}</div>
+    <div class="stat-label">Total Spent (All Time)</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon green"><i class="fas fa-list"></i></div>
+    <div class="stat-value">{{ total_txns }}</div>
+    <div class="stat-label">Total Transactions</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-icon amber"><i class="fas fa-calculator"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(avg_expense) }}</div>
+    <div class="stat-label">Average Expense</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon purple"><i class="fas fa-crown"></i></div>
+    <div class="stat-value" style="font-size:18px">{{ top_cat }}</div>
+    <div class="stat-label">Top Spending Category</div>
+  </div>
+</div>
+
+<!-- Smart Insights Banner -->
+<div class="card mb-4" style="background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(59,130,246,.06));border-color:rgba(16,185,129,.2)">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div style="flex-shrink:0;width:44px;height:44px;border-radius:12px;background:rgba(16,185,129,.15);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px">
+      <i class="fas fa-lightbulb"></i>
+    </div>
+    <div style="flex:1;min-width:200px">
+      <div style="font-weight:700;margin-bottom:4px">Smart Insights</div>
+      <div class="text-muted text-small">
+        Most spending category: <strong style="color:var(--accent)">{{ top_cat }}</strong> &nbsp;|&nbsp;
+        This month: <strong style="color:var(--blue)">₹{{ "%.0f"|format(this_total) }}</strong> &nbsp;|&nbsp;
+        {% if change_pct > 5 %}
+          <span style="color:var(--red)"><i class="fas fa-arrow-up"></i> Spending up {{ "%.0f"|format(change_pct) }}% vs last month</span>
+        {% elif change_pct < -5 %}
+          <span style="color:var(--accent)"><i class="fas fa-arrow-down"></i> Spending down {{ "%.0f"|format(change_pct|abs) }}% vs last month</span>
+        {% else %}
+          <span style="color:var(--amber)">Similar to last month</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="grid-2 mb-4">
+  <!-- Spending by Category -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-pie text-accent"></i> Spending by Category</span>
+    </div>
+    {% if cat_labels %}
+    <div style="position:relative;height:280px;display:flex;align-items:center;justify-content:center">
+      <canvas id="catChart"></canvas>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:60px 0;color:var(--text2)"><i class="fas fa-chart-pie" style="font-size:32px;opacity:.2;margin-bottom:12px"></i><p>No data yet</p></div>
+    {% endif %}
+  </div>
+
+  <!-- Monthly Comparison -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-bar text-accent"></i> Monthly Comparison</span>
+    </div>
+    {% if month_labels %}
+    <div style="position:relative;height:280px">
+      <canvas id="monthChart"></canvas>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:60px 0;color:var(--text2)"><i class="fas fa-chart-bar" style="font-size:32px;opacity:.2;margin-bottom:12px"></i><p>No data yet</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Spending Trend -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-chart-line text-accent"></i> Spending Trend (Last 6 Months)</span>
+  </div>
+  {% if month_labels %}
+  <div style="position:relative;height:240px">
+    <canvas id="trendChart"></canvas>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px 0;color:var(--text2)"><p>No data yet</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const PALETTE = ['#10b981','#3b82f6','#8b5cf6','#f59e0b','#ec4899','#06b6d4','#f87171','#4ade80','#94a3b8'];
+const catLabels = {{ cat_labels|tojson }};
+const catValues = {{ cat_values|tojson }};
+const monthLabels = {{ month_labels|tojson }};
+const monthValues = {{ month_values|tojson }};
+
+Chart.defaults.color = '#8899b0';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+if(catLabels.length){
+  new Chart(document.getElementById('catChart'),{
+    type:'doughnut',
+    data:{labels:catLabels,datasets:[{data:catValues,backgroundColor:PALETTE,borderWidth:0,hoverOffset:6}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'right',labels:{padding:16,font:{size:12}}},
+        tooltip:{callbacks:{label:ctx=>' ₹'+ctx.parsed.toLocaleString('en-IN')}}
+      },
+      cutout:'65%'
+    }
+  });
+}
+
+if(monthLabels.length){
+  new Chart(document.getElementById('monthChart'),{
+    type:'bar',
+    data:{labels:monthLabels,datasets:[{label:'₹ Spent',data:monthValues,
+      backgroundColor:'rgba(59,130,246,.4)',borderColor:'#3b82f6',borderWidth:2,borderRadius:6}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' ₹'+ctx.parsed.y.toLocaleString('en-IN')}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.04)'}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{callback:v=>'₹'+v.toLocaleString('en-IN')}}}
+    }
+  });
+
+  new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:monthLabels,datasets:[{label:'Monthly Spending',data:monthValues,
+      borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.08)',tension:.4,fill:true,
+      pointBackgroundColor:'#10b981',pointRadius:5,pointHoverRadius:7}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' ₹'+ctx.parsed.y.toLocaleString('en-IN')}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.04)'}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{callback:v=>'₹'+v.toLocaleString('en-IN')}}}
+    }
+  });
+}
+</script>
+{% endblock %}

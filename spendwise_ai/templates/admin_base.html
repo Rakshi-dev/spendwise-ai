@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Admin – SpendWise AI{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --bg:#070b14;--bg2:#0d1424;--bg3:#111827;--card:#141d2e;--card2:#1a2540;
+  --border:#1e2d45;--text:#e2e8f0;--text2:#8899b0;--text3:#55687a;
+  --accent:#10b981;--blue:#3b82f6;--purple:#8b5cf6;--amber:#f59e0b;
+  --red:#ef4444;--cyan:#06b6d4;--admin:#ef4444;
+  --radius:12px;--radius-lg:18px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+
+.app-wrapper{display:flex;min-height:100vh}
+
+/* Admin Sidebar – red accent */
+.sidebar{
+  width:240px;min-width:240px;background:var(--bg2);
+  border-right:1px solid rgba(239,68,68,.15);
+  display:flex;flex-direction:column;padding:24px 16px;
+  position:sticky;top:0;height:100vh;z-index:100;
+}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 8px 28px;
+  border-bottom:1px solid rgba(239,68,68,.15);margin-bottom:20px}
+.logo-icon{width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#ef4444,#b91c1c);
+  display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;
+  background:linear-gradient(120deg,#fff,#f87171);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:10px;color:#55687a;font-weight:600;letter-spacing:.05em}
+
+.nav-label{font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--text3);
+  text-transform:uppercase;padding:0 12px;margin-bottom:6px;margin-top:8px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius);
+  color:var(--text2);font-size:14px;font-weight:500;transition:.2s;cursor:pointer;
+  border:1px solid transparent;margin-bottom:2px}
+.nav-item:hover{background:var(--card);color:var(--text);border-color:var(--border)}
+.nav-item.active{background:rgba(239,68,68,.08);color:#f87171;border-color:rgba(239,68,68,.15)}
+.nav-item i{width:18px;text-align:center;font-size:15px}
+.sidebar-footer{margin-top:auto;padding-top:16px;border-top:1px solid rgba(239,68,68,.15)}
+
+.main-content{flex:1;overflow-x:hidden;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:18px 28px;border-bottom:1px solid rgba(239,68,68,.12);
+  background:var(--bg2);position:sticky;top:0;z-index:50}
+.topbar-title{font-family:'Syne',sans-serif;font-weight:700;font-size:20px}
+.admin-badge{display:inline-flex;align-items:center;gap:6px;
+  background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);
+  color:#f87171;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px}
+.page-body{padding:28px}
+
+.flash-container{padding:0 28px;margin-top:16px}
+.alert{padding:12px 18px;border-radius:var(--radius);margin-bottom:12px;display:flex;
+  align-items:center;gap:10px;font-size:14px;border:1px solid;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.alert-success{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3);color:#34d399}
+.alert-error{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:#f87171}
+.alert-info{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.3);color:#60a5fa}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:22px;position:relative;overflow:hidden;transition:.2s}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.red::before{background:var(--red)}
+.stat-card.green::before{background:var(--accent)}
+.stat-card.blue::before{background:var(--blue)}
+.stat-card.amber::before{background:var(--amber)}
+.stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px}
+.stat-icon.red{background:rgba(239,68,68,.15);color:var(--red)}
+.stat-icon.green{background:rgba(16,185,129,.15);color:var(--accent)}
+.stat-icon.blue{background:rgba(59,130,246,.15);color:var(--blue)}
+.stat-icon.amber{background:rgba(245,158,11,.15);color:var(--amber)}
+.stat-value{font-family:'Syne',sans-serif;font-weight:800;font-size:26px;line-height:1}
+.stat-label{font-size:12px;color:var(--text2);margin-top:6px;font-weight:500}
+
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--card2)}
+th{padding:12px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--text2);
+  text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+td{padding:13px 16px;font-size:14px;border-top:1px solid var(--border)}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-active{background:rgba(16,185,129,.15);color:#34d399}
+.badge-suspended{background:rgba(239,68,68,.15);color:#f87171}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--radius);
+  font-size:14px;font-weight:600;cursor:pointer;border:none;transition:.2s;font-family:'DM Sans',sans-serif}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:hover{background:#b91c1c}
+.btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-success{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.2)}
+.btn-success:hover{background:rgba(16,185,129,.25)}
+.btn-danger{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+.btn-danger:hover{background:rgba(239,68,68,.25)}
+.btn-sm{padding:7px 14px;font-size:12px}
+.btn-icon{width:34px;height:34px;padding:0;justify-content:center}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.mt-4{margin-top:16px}
+.mb-4{margin-bottom:16px}
+.text-muted{color:var(--text2)}
+.text-small{font-size:13px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:7px}
+.form-control{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  padding:11px 15px;border-radius:var(--radius);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:.2s}
+.form-control:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+
+@media(max-width:900px){
+  .sidebar{width:64px;min-width:64px;padding:16px 8px}
+  .logo-text,.logo-sub,.nav-label,.nav-item span{display:none}
+  .nav-item{justify-content:center;padding:12px}
+  .grid-2{grid-template-columns:1fr}
+}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-wrapper">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+      <div><div class="logo-text">SpendWise AI</div><div class="logo-sub">Admin Panel</div></div>
+    </div>
+    <div class="nav-label">Overview</div>
+    <a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if request.endpoint=='admin_dashboard' %}active{% endif %}">
+      <i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
+    </a>
+    <div class="nav-label">Management</div>
+    <a href="{{ url_for('admin_users') }}" class="nav-item {% if request.endpoint in ['admin_users','admin_toggle_user','admin_delete_user'] %}active{% endif %}">
+      <i class="fas fa-users"></i><span>Users</span>
+    </a>
+    <div class="sidebar-footer">
+      <a href="{{ url_for('admin_logout') }}" class="nav-item" style="color:var(--red)">
+        <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">{% block page_title %}Admin{% endblock %}</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="text-muted text-small">{{ session.get('admin_name','Admin') }}</span>
+        <div class="admin-badge"><i class="fas fa-shield-alt"></i> Admin</div>
+      </div>
+    </div>
+
+    <div class="flash-container">
+      {% for cat,msgs in get_flashed_messages(with_categories=True) %}
+        {% for msg in msgs %}
+          <div class="alert alert-{{ 'success' if cat=='success' else ('error' if cat=='error' else 'info') }}">
+            <i class="fas fa-{{ 'check-circle' if cat=='success' else ('exclamation-circle' if cat=='error' else 'info-circle') }}"></i>
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <div class="page-body">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<script>
+setTimeout(()=>document.querySelectorAll('.alert').forEach(a=>{
+  a.style.transition='opacity .4s';a.style.opacity='0';
+  setTimeout(()=>a.remove(),400)
+}),4000)
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

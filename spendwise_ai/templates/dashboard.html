@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – SpendWise AI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card green">
+    <div class="stat-icon green"><i class="fas fa-calendar-day"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(today_total) }}</div>
+    <div class="stat-label">Spent Today</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-calendar-alt"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(month_total) }}</div>
+    <div class="stat-label">Spent This Month</div>
+  </div>
+  <div class="stat-card {% if remaining < 0 %}red{% else %}amber{% endif %}">
+    <div class="stat-icon {% if remaining < 0 %}red{% else %}amber{% endif %}"><i class="fas fa-wallet"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(remaining|abs) }}</div>
+    <div class="stat-label">{% if remaining < 0 %}Over Budget{% else %}Budget Remaining{% endif %}</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-icon purple"><i class="fas fa-chart-pie"></i></div>
+    <div class="stat-value">{{ "%.0f"|format(bud_pct) }}%</div>
+    <div class="stat-label">Budget Used{% if not bud_amt %} (Not Set){% endif %}</div>
+  </div>
+</div>
+
+{% if bud_amt > 0 %}
+<div class="card mb-4">
+  <div class="card-header">
+    <span class="card-title">Monthly Budget Progress</span>
+    <span class="text-muted text-small">Budget: ₹{{ "%.0f"|format(bud_amt) }}</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar" style="width:{{ [bud_pct,100]|min }}%;background:{% if bud_pct>=100 %}var(--red){% elif bud_pct>=80 %}var(--amber){% else %}var(--accent){% endif %}"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px">
+    <span class="text-muted text-small">₹{{ "%.0f"|format(month_total) }} spent</span>
+    <span class="text-muted text-small">₹{{ "%.0f"|format(bud_amt) }} budget</span>
+  </div>
+</div>
+{% endif %}
+
+<!-- Export Report Button -->
+<div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+  <a href="/export/report/pdf" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;font-weight:600;">
+    <i class="fas fa-file-pdf"></i> Export Monthly Report (PDF)
+  </a>
+</div>
+
+<div class="grid-2">
+  <!-- Recent Expenses -->
+  <div class="card" style="grid-column:1/-1">
+    <div class="card-header">
+      <span class="card-title">Recent Expenses</span>
+      <a href="{{ url_for('expenses') }}" class="btn btn-secondary btn-sm">View All <i class="fas fa-arrow-right"></i></a>
+    </div>
+    {% if recent_exps %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th></tr></thead>
+        <tbody>
+        {% for e in recent_exps %}
+        <tr>
+          <td class="text-muted text-small">{{ e.expense_date.strftime('%d %b %Y') }}</td>
+          <td>{{ e.title }}</td>
+          <td><span class="badge badge-{{ e.category.lower() }}">{{ e.category }}</span></td>
+          <td><strong>₹{{ "%.2f"|format(e.amount) }}</strong></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px 0;color:var(--text2)">
+      <i class="fas fa-receipt" style="font-size:32px;margin-bottom:12px;opacity:.3"></i>
+      <p>No expenses yet. <a href="{{ url_for('expenses') }}" style="color:var(--accent)">Add your first expense</a></p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick Add -->
+<div class="card mt-4">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-plus-circle text-accent"></i> Quick Add Expense</span>
+  </div>
+  <form method="POST" action="{{ url_for('add_expense') }}" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;align-items:end">
+    <div>
+      <label class="form-label">Title</label>
+      <input type="text" id="quick-title" name="title" class="form-control" placeholder="e.g. Lunch" required autocomplete="off">
+    </div>
+    <div>
+      <label class="form-label">
+        Category
+        <span id="auto-badge" style="display:none;margin-left:6px;font-size:11px;background:var(--accent);color:#000;padding:2px 7px;border-radius:20px;font-weight:600;">✨ auto</span>
+      </label>
+      <select id="quick-category" name="category" class="form-control" required>
+        {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label">Amount (₹)</label>
+      <input type="number" name="amount" class="form-control" placeholder="0.00" step="0.01" min="0.01" required>
+    </div>
+    <div>
+      <label class="form-label">Date</label>
+      <input type="date" name="expense_date" class="form-control" value="{{ today }}" required>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary" style="height:44px">
+        <i class="fas fa-plus"></i> Add
+      </button>
+    </div>
+  </form>
+  <p id="auto-hint" style="display:none;margin-top:8px;font-size:12px;color:var(--text2)">
+    Category auto-detected as <strong id="auto-hint-cat"></strong>. You can change it manually.
+  </p>
+</div>
+
+<!-- Auto-Categorization Script -->
+<script>
+// These category names MUST match exactly with CATEGORIES in app.py
+const CATEGORY_KEYWORDS = {
+  "Food": [
+    "lunch","dinner","breakfast","brunch","snack","snacks","coffee","tea","restaurant",
+    "cafe","canteen","pizza","burger","biryani","zomato","swiggy","food","meal","eat",
+    "juice","milk","bread","rice","hotel","dosa","idli","paratha","chai","maggi","noodles",
+    "sandwich","wrap","roll","shawarma","pasta","thali","vada","samosa","pav","bhaji",
+    "pav bhaji","poha","upma","halwa","lassi","smoothie","shake","cold coffee","ice cream",
+    "dessert","cake","pastry","bakery","sweets","mithai","ladoo","gulab jamun","jalebi",
+    "kheer","pudding","biscuit","chips","chocolate","candy","toffee","soda","pepsi",
+    "coke","sprite","redbull","dominos","kfc","mcdonalds","subway","burger king",
+    "starbucks","cafe coffee day","ccd","dunkin","baskin","amul","barbeque","bbq",
+    "dhaba","mess","tiffin","dabba","food delivery","street food","chaat","pani puri",
+    "golgappa","bhel","puchka","kachori","aloo tikki","eating out","outing food"
+  ],
+  "Shopping": [
+    "dress","shirt","pants","jeans","shoes","sandals","clothes","clothing","bag","watch",
+    "jewellery","jewelry","saree","kurta","tops","skirt","jacket","coat","amazon",
+    "flipkart","myntra","shopping","outfit","accessories","sunglasses","belt","purse",
+    "handbag","wallet","fashion","leggings","churidar","salwar","dupatta","blouse",
+    "kurti","sherwani","suit","blazer","hoodie","sweater","scarf","cap","hat","gloves",
+    "socks","innerwear","undergarments","nightwear","pajama","slippers","heels",
+    "sneakers","boots","chappal","loafers","sports shoes","earrings","necklace",
+    "bracelet","ring","anklet","bangle","mangalsutra","hairpin","hairband","razor",
+    "shaving","trimmer","lipstick","kajal","mascara","foundation","perfume","deodorant",
+    "lotion","cream","facewash","shampoo","conditioner","soap","bodywash","powder",
+    "nail polish","skincare","makeup","cosmetics","meesho","ajio","nykaa","tata cliq",
+    "shopsy","snapdeal","lenskart","pepperfry","home decor","curtains","bedsheet",
+    "pillow","blanket","towel","mat","furniture","lamp","clock","frame","gift",
+    "pen drive","hard disk","charger","cable","cover","case","screen guard",
+    "headphones","earphones","speaker","mouse","keyboard"
+  ],
+  "Transport": [
+    "uber","ola","auto","bus","train","metro","cab","taxi","petrol","fuel","diesel",
+    "bike","car","flight","travel","transport","rapido","rickshaw","ticket","toll",
+    "parking","commute","irctc","railway","indigo","air india","spicejet","vistara",
+    "bus ticket","train ticket","flight ticket","platform ticket","season pass",
+    "monthly pass","bus pass","metro card","smart card","fastag","highway","road trip",
+    "carpool","share cab","bike taxi","scooty","scooter","moped","cycle","bicycle",
+    "e-bike","ev","electric vehicle","service station","garage","car wash","oil change",
+    "tyre","puncture","spare parts","vehicle insurance","road tax","rc renewal",
+    "pollution check","puc","airport","railway station","bus stand","boarding pass",
+    "outstation","local travel","night bus","sleeper","ac bus","volvo"
+  ],
+  "Health": [
+    "medicine","doctor","hospital","pharmacy","clinic","medical","health","tablet",
+    "injection","test","lab","blood","scan","checkup","prescription","dentist","gym",
+    "fitness","yoga","vitamin","supplement","apollo","medplus","netmeds","1mg",
+    "pharmeasy","practo","healthkart","protein","whey","creatine","bcaa","multivitamin",
+    "omega","calcium","iron","zinc","paracetamol","crocin","dolo","antibiotic","syrup",
+    "drops","ointment","bandage","cotton","thermometer","bp machine","glucometer",
+    "eye test","glasses","spectacles","contact lens","physiotherapy","orthopedic",
+    "surgery","operation","ambulance","vaccination","vaccine","health insurance",
+    "mediclaim","ayurveda","homeopathy","acupuncture","massage","spa","salon",
+    "haircut","hair color","facial","cleanup","waxing","threading","pedicure","manicure",
+    "therapy","counselling","psychiatrist","meditation","detox","diet","dietician",
+    "weight loss","zumba","aerobics","crossfit","pilates","swimming","treadmill","dumbbell"
+  ],
+  "Entertainment": [
+    "movie","cinema","netflix","hotstar","prime","spotify","game","gaming","concert",
+    "show","event","party","club","outing","trip","tour","vacation","holiday","theatre",
+    "amusement","bowling","sport","pvr","inox","bookmyshow","ticketnew","amazon prime",
+    "disney","zee5","sonyliv","youtube premium","apple tv","twitch","steam","playstation",
+    "xbox","nintendo","pubg","bgmi","free fire","cod","minecraft","gta","valorant",
+    "chess","cricket match","ipl","football match","basketball","badminton","tennis",
+    "swimming pool","water park","theme park","zoo","museum","aquarium","exhibition",
+    "carnival","fair","mela","circus","magic show","comedy show","standup","karaoke",
+    "escape room","laser tag","go karting","paintball","trekking","hiking","camping",
+    "beach","picnic","resort","hotel stay","airbnb","homestay","hostel","oyo","treebo",
+    "travel package","honeymoon","anniversary","birthday party","wedding","reception",
+    "engagement","farewell","reunion","celebration","get together","hangout"
+  ],
+  "Education": [
+    "book","books","stationery","pen","notebook","course","class","tuition","fee",
+    "college","school","exam","study","coaching","library","project","assignment",
+    "udemy","coursera","unacademy","byju","vedantu","khan academy","edx","skillshare",
+    "linkedin learning","codecademy","hackerrank","leetcode","internshala","certification",
+    "certificate","degree","diploma","semester","admission","registration","entrance",
+    "cat","gate","gre","gmat","upsc","ias","ssc","bank exam","railway exam","neet",
+    "jee","clat","mba","mca","mtech","btech","bsc","ba","bcom","mcom","phd","research",
+    "thesis","dissertation","practical fee","lab fee","sports fee","hostel fee",
+    "mess fee","bus fee","uniform","school bag","geometry box","compass","calculator",
+    "ruler","eraser","sharpener","highlighter","marker","whiteboard","chart paper",
+    "sketch pen","colour pencil","drawing book","craft","art supplies","science kit",
+    "coding kit","laptop","tablet","ipad","surface","chromebook","study table","bookshelf"
+  ],
+  "Bills": [
+    "rent","electricity","water","wifi","internet","mobile","phone","recharge","bill",
+    "emi","loan","insurance","tax","subscription","gas","cylinder","broadband","dth",
+    "cable","airtel","jio","vodafone","vi","bsnl","act","hathway","tata sky","dish tv",
+    "sun direct","videocon d2h","bescom","msedcl","tata power","adani electricity",
+    "bwssb","piped gas","igl","mgl","adani gas","lpg","indane","hp gas","bharat gas",
+    "property tax","house tax","maintenance","society charges","parking charges",
+    "security charges","cleaning charges","water charges","electricity deposit",
+    "advance rent","house rent","pg rent","flat rent","room rent","office rent",
+    "home loan emi","car loan emi","bike loan emi","personal loan","credit card bill",
+    "credit card emi","bajaj finance","hdfc emi","sbi emi","icici emi","axis emi",
+    "life insurance","term insurance","health insurance premium","vehicle insurance",
+    "home insurance","mutual fund sip","ppf","nps","fd","rd","income tax","gst",
+    "advance tax","tds","challan","fine","penalty","late fee"
+  ],
+  "Groceries": [
+    "vegetables","fruits","veggies","supermarket","bigbasket","grofers","blinkit",
+    "zepto","market","ration","dal","oil","sugar","salt","flour","maida","atta",
+    "eggs","chicken","fish","meat","paneer","curd","ghee","butter","cheese",
+    "tomato","potato","onion","garlic","ginger","carrot","cabbage","spinach",
+    "cauliflower","brinjal","ladyfinger","okra","beans","peas","corn","beetroot",
+    "radish","mushroom","capsicum","chilli","lemon","cucumber","pumpkin",
+    "apple","banana","mango","grapes","orange","watermelon","papaya","pomegranate",
+    "guava","pineapple","strawberry","blueberry","kiwi","pear","peach","plum",
+    "coconut","dry fruits","almonds","cashew","raisin","dates","walnut","pista",
+    "groundnut","peanut","sesame","flaxseed","chia seeds","sunflower seeds",
+    "moong dal","chana dal","urad dal","toor dal","masoor dal","rajma","chole",
+    "soya","tofu","oats","muesli","cornflakes","poha","semolina","suji","besan",
+    "ragi","bajra","jowar","millet","basmati","sona masoori","brown rice","white rice",
+    "turmeric","cumin","coriander","pepper","cardamom","cloves","cinnamon",
+    "mustard seeds","curry leaves","bay leaf","hing","fenugreek","cooking oil",
+    "sunflower oil","mustard oil","olive oil","coconut oil","refined oil","vinegar",
+    "soy sauce","tomato sauce","ketchup","mayonnaise","jam","honey","jaggery",
+    "condensed milk","frozen food","ready to eat","instant noodles","canned food",
+    "pickle","papad","chutney","mineral water","packaged water","buttermilk",
+    "daily needs","household items","cleaning supplies","detergent","surf","ariel",
+    "vim","colin","harpic","lizol","phenyl","broom","mop","bucket","dustbin",
+    "tissue paper","toilet paper","napkins","paper plates","zip lock","foil"
+  ]
+};
+
+function autoCategorize(title) {
+  const lower = title.toLowerCase();
+  for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
+    for (const keyword of keywords) {
+      if (lower.includes(keyword)) return category;
+    }
+  }
+  return null;
+}
+
+const titleInput     = document.getElementById('quick-title');
+const categorySelect = document.getElementById('quick-category');
+const autoBadge      = document.getElementById('auto-badge');
+const autoHint       = document.getElementById('auto-hint');
+const autoHintCat    = document.getElementById('auto-hint-cat');
+
+let userChangedCategory = false;
+let isAutoSetting = false;
+
+categorySelect.addEventListener('change', () => {
+  if (isAutoSetting) return;
+  userChangedCategory = true;
+  autoBadge.style.display = 'none';
+  autoHint.style.display  = 'none';
+});
+
+titleInput.addEventListener('input', () => {
+  if (titleInput.value.trim() === '') {
+    userChangedCategory = false;
+    autoBadge.style.display = 'none';
+    autoHint.style.display  = 'none';
+    return;
+  }
+  if (userChangedCategory) return;
+  const detected = autoCategorize(titleInput.value);
+  if (detected) {
+    const match = Array.from(categorySelect.options).find(o => o.value.toLowerCase() === detected.toLowerCase());
+    if (match) {
+      isAutoSetting = true;
+      categorySelect.value    = match.value;
+      isAutoSetting = false;
+      autoBadge.style.display = 'inline';
+      autoHintCat.textContent = match.value;
+      autoHint.style.display  = 'block';
+    }
+  } else {
+    autoBadge.style.display = 'none';
+    autoHint.style.display  = 'none';
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Profile – SpendWise AI{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-user text-accent"></i> Account Information</span></div>
+    <form method="POST">
+      <input type="hidden" name="action" value="update_info">
+      <div style="display:flex;justify-content:center;margin-bottom:24px">
+        <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700">
+          {{ current_user.name[0].upper() }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-control" value="{{ current_user.name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-control" value="{{ current_user.email }}" readonly style="opacity:.6;cursor:not-allowed">
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+          <input type="checkbox" name="email_notify" {% if current_user.email_notify %}checked{% endif %} style="accent-color:var(--accent);width:16px;height:16px">
+          <span class="text-small" style="color:var(--text2)">Receive budget alerts and financial tips via email</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Member Since</label>
+        <input type="text" class="form-control" value="{{ current_user.created_at.strftime('%d %B %Y') }}" readonly style="opacity:.6;cursor:not-allowed">
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-lock text-accent"></i> Change Password</span></div>
+    <form method="POST">
+      <input type="hidden" name="action" value="change_password">
+      <div class="form-group">
+        <label class="form-label">Current Password</label>
+        <input type="password" name="old_password" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <input type="password" name="new_password" class="form-control" placeholder="Min 8 chars, uppercase & number" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm New Password</label>
+        <input type="password" name="confirm_new" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-secondary"><i class="fas fa-key"></i> Update Password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

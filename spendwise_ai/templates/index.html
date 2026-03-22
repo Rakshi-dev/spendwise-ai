@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendWise AI – Smart Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070b14;--bg2:#0d1424;--card:#141d2e;--border:#1e2d45;
+  --text:#e2e8f0;--text2:#8899b0;--accent:#10b981;--blue:#3b82f6;
+  --purple:#8b5cf6;--amber:#f59e0b;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{text-decoration:none;color:inherit}
+
+/* NAV */
+nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 60px;border-bottom:1px solid var(--border);
+  background:rgba(7,11,20,.9);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100;
+}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:20px;
+  background:linear-gradient(120deg,#fff,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-dot{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#059669);
+  display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.nav-links{display:flex;align-items:center;gap:32px}
+.nav-links a{color:var(--text2);font-size:14px;font-weight:500;transition:.2s}
+.nav-links a:hover{color:var(--text)}
+.nav-actions{display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;border-radius:10px;
+  font-size:14px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:.2s}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--card);color:var(--text)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#059669;transform:translateY(-1px);box-shadow:0 4px 15px rgba(16,185,129,.3)}
+.btn-lg{padding:13px 32px;font-size:16px;border-radius:12px}
+
+/* HERO */
+.hero{
+  min-height:calc(100vh - 73px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:60px 20px;
+  position:relative;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 30%,rgba(16,185,129,.08) 0,transparent 70%),
+    radial-gradient(ellipse 60% 50% at 80% 70%,rgba(59,130,246,.07) 0,transparent 70%),
+    radial-gradient(ellipse 40% 40% at 60% 20%,rgba(139,92,246,.06) 0,transparent 60%);
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);
+  color:var(--accent);padding:7px 16px;border-radius:20px;
+  font-size:13px;font-weight:600;margin-bottom:28px;position:relative;z-index:1;
+  animation:fadeUp .6s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.hero h1{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(40px,7vw,80px);line-height:1.05;
+  max-width:900px;position:relative;z-index:1;
+  animation:fadeUp .6s .1s ease both;
+}
+.hero h1 .highlight{
+  background:linear-gradient(120deg,var(--accent),var(--blue),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-sub{
+  font-size:18px;color:var(--text2);max-width:560px;
+  margin:20px auto 0;position:relative;z-index:1;
+  animation:fadeUp .6s .2s ease both;
+}
+.hero-pills{
+  display:flex;flex-wrap:wrap;gap:10px;justify-content:center;
+  margin-top:28px;position:relative;z-index:1;
+  animation:fadeUp .6s .3s ease both;
+}
+.pill{
+  display:flex;align-items:center;gap:8px;
+  background:var(--card);border:1px solid var(--border);
+  padding:9px 16px;border-radius:20px;font-size:14px;color:var(--text2);
+}
+.pill i{color:var(--accent);font-size:13px}
+.hero-actions{
+  display:flex;gap:14px;margin-top:36px;position:relative;z-index:1;
+  animation:fadeUp .6s .4s ease both;
+}
+.hero-scroll{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);
+  color:var(--text2);font-size:22px;animation:bounce 2s infinite;z-index:1;
+}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+
+/* FEATURES */
+.section{padding:80px 60px;max-width:1200px;margin:0 auto}
+.section-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);
+  color:var(--blue);padding:6px 14px;border-radius:20px;
+  font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:16px;
+}
+.section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(28px,4vw,44px);
+  line-height:1.1;margin-bottom:12px}
+.section-sub{color:var(--text2);font-size:16px;max-width:520px}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:48px}
+.feature-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:28px;
+  transition:.3s;position:relative;overflow:hidden;
+}
+.feature-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--grad,linear-gradient(90deg,var(--accent),#059669));
+  transform:scaleX(0);transform-origin:left;transition:.3s;
+}
+.feature-card:hover::before{transform:scaleX(1)}
+.feature-card:hover{border-color:rgba(16,185,129,.2);transform:translateY(-4px)}
+.feature-icon{
+  width:50px;height:50px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:18px;
+}
+.feature-card h3{font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:8px}
+.feature-card p{color:var(--text2);font-size:14px;line-height:1.7}
+
+/* STATS BAND */
+.stats-band{
+  background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:48px 60px;
+}
+.stats-inner{display:flex;justify-content:center;gap:80px;max-width:1200px;margin:0 auto;flex-wrap:wrap}
+.stat-item{text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-weight:800;font-size:42px;
+  background:linear-gradient(120deg,var(--accent),var(--blue));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-desc{color:var(--text2);font-size:14px;margin-top:4px}
+
+/* HOW IT WORKS */
+.steps{display:flex;gap:0;margin-top:48px;position:relative}
+.steps::before{
+  content:'';position:absolute;top:26px;left:26px;right:26px;height:1px;
+  background:linear-gradient(90deg,var(--accent),var(--blue),var(--purple));
+  z-index:0;
+}
+.step{flex:1;text-align:center;position:relative;z-index:1;padding:0 16px}
+.step-num{
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:20px;
+  margin:0 auto 18px;
+}
+.step h3{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:8px}
+.step p{color:var(--text2);font-size:14px}
+
+/* FOOTER */
+footer{
+  background:var(--bg2);border-top:1px solid var(--border);
+  padding:32px 60px;text-align:center;color:var(--text2);font-size:13px;
+}
+footer strong{color:var(--accent)}
+
+@media(max-width:900px){
+  nav,footer{padding:16px 24px}
+  .section,.stats-band{padding:60px 24px}
+  .features-grid{grid-template-columns:1fr 1fr}
+  .steps{flex-direction:column;gap:32px}
+  .steps::before{display:none}
+  .hero-actions{flex-direction:column;align-items:center}
+}
+@media(max-width:600px){
+  .features-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .stats-inner{gap:40px}
+}
+</style>
+</head>
+<body>
+<!-- NAV -->
+<nav>
+  <a href="/" class="nav-logo"><div class="logo-dot">💰</div>SpendWise AI</a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#howitworks">How It Works</a>
+    <a href="#about">About</a>
+  </div>
+  <div class="nav-actions">
+    <a href="{{ url_for('login') }}" class="btn btn-ghost">Login</a>
+    <a href="{{ url_for('register') }}" class="btn btn-primary"><i class="fas fa-user-plus"></i> Register Free</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-badge"><i class="fas fa-bolt"></i> AI-Powered Personal Finance</div>
+  <h1>Take Control of<br><span class="highlight">Your Money</span></h1>
+  <p class="hero-sub">SpendWise AI combines smart expense tracking with AI-powered financial advice to help you spend smarter and save more.</p>
+  <div class="hero-pills">
+    <div class="pill"><i class="fas fa-rupee-sign"></i> Track every rupee you spend</div>
+    <div class="pill"><i class="fas fa-brain"></i> Understand your financial habits</div>
+    <div class="pill"><i class="fas fa-chart-bar"></i> AI-powered spending insights</div>
+    <div class="pill"><i class="fas fa-piggy-bank"></i> Smart budgeting for a better future</div>
+  </div>
+  <div class="hero-actions">
+    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg"><i class="fas fa-rocket"></i> Get Started Free</a>
+    <a href="{{ url_for('login') }}" class="btn btn-ghost btn-lg"><i class="fas fa-sign-in-alt"></i> Sign In</a>
+  </div>
+  <div class="hero-scroll"><i class="fas fa-chevron-down"></i></div>
+</section>
+
+<!-- STATS BAND -->
+<div class="stats-band">
+  <div class="stats-inner">
+    <div class="stat-item"><div class="stat-num">10K+</div><div class="stat-desc">Users Tracking Expenses</div></div>
+    <div class="stat-item"><div class="stat-num">₹50Cr+</div><div class="stat-desc">Expenses Tracked</div></div>
+    <div class="stat-item"><div class="stat-num">9</div><div class="stat-desc">Spending Categories</div></div>
+    <div class="stat-item"><div class="stat-num">98%</div><div class="stat-desc">User Satisfaction</div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section">
+    <div class="section-tag"><i class="fas fa-star"></i> Features</div>
+    <h2 class="section-title">Everything you need to<br>manage your finances</h2>
+    <p class="section-sub">A complete personal finance platform with AI intelligence built in from the ground up.</p>
+    <div class="features-grid">
+      <div class="feature-card" style="--grad:linear-gradient(90deg,var(--accent),#059669)">
+        <div class="feature-icon" style="background:rgba(16,185,129,.15);color:var(--accent)"><i class="fas fa-receipt"></i></div>
+        <h3>Smart Expense Tracking</h3>
+        <p>Log daily expenses by category, date, and notes. Filter and search with ease. See today and monthly summaries at a glance.</p>
+      </div>
+      <div class="feature-card" style="--grad:linear-gradient(90deg,var(--blue),#2563eb)">
+        <div class="feature-icon" style="background:rgba(59,130,246,.15);color:var(--blue)"><i class="fas fa-chart-line"></i></div>
+        <h3>Interactive Analytics</h3>
+        <p>Visualise your spending with trend charts, category breakdowns, and monthly comparisons. Smart insights highlight patterns automatically.</p>
+      </div>
+      <div class="feature-card" style="--grad:linear-gradient(90deg,var(--purple),#7c3aed)">
+        <div class="feature-icon" style="background:rgba(139,92,246,.15);color:var(--purple)"><i class="fas fa-robot"></i></div>
+        <h3>AI Financial Advisor</h3>
+        <p>Get personalised budget tips, saving strategies, and spending analysis generated dynamically from your actual expense data.</p>
+      </div>
+      <div class="feature-card" style="--grad:linear-gradient(90deg,var(--amber),#d97706)">
+        <div class="feature-icon" style="background:rgba(245,158,11,.15);color:var(--amber)"><i class="fas fa-wallet"></i></div>
+        <h3>Budget Management</h3>
+        <p>Set monthly budgets and track usage in real time. Get alerted before you overspend with intelligent predictions and progress tracking.</p>
+      </div>
+      <div class="feature-card" style="--grad:linear-gradient(90deg,#ec4899,#be185d)">
+        <div class="feature-icon" style="background:rgba(236,72,153,.15);color:#ec4899"><i class="fas fa-bell"></i></div>
+        <h3>Email Notifications</h3>
+        <p>Receive automated budget alerts, monthly summaries, and financial tips directly in your inbox. Stay informed without logging in.</p>
+      </div>
+      <div class="feature-card" style="--grad:linear-gradient(90deg,var(--cyan),#0891b2)">
+        <div class="feature-icon" style="background:rgba(6,182,212,.15);color:var(--cyan)"><i class="fas fa-download"></i></div>
+        <h3>Export Reports</h3>
+        <p>Export your expense data as CSV for offline analysis, tax filing, or sharing with a financial advisor. Your data, your way.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="howitworks" style="background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:80px 0">
+  <div class="section">
+    <div class="section-tag"><i class="fas fa-map"></i> How It Works</div>
+    <h2 class="section-title">Get started in minutes</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Create Your Account</h3>
+        <p>Register with your name, email, and a secure password. It's free and takes under a minute.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Log Your Expenses</h3>
+        <p>Add daily expenses by category and amount. The dashboard updates instantly to reflect your spending.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Set Your Budget</h3>
+        <p>Define a monthly budget. SpendWise AI tracks usage and alerts you before you run out.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h3>Get AI Insights</h3>
+        <p>The AI advisor analyses your patterns and delivers personalised tips to help you save more.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section" style="text-align:center">
+    <div class="section-tag" style="margin:0 auto 16px"><i class="fas fa-info-circle"></i> About</div>
+    <h2 class="section-title">Built for real people</h2>
+    <p style="color:var(--text2);font-size:16px;max-width:600px;margin:0 auto 36px;line-height:1.8">
+      SpendWise AI is an academic project developed by MCA students to solve the real-world challenge of personal finance management.
+      It combines modern web technologies with AI-driven analytics to make smart budgeting accessible to everyone.
+    </p>
+    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
+      <i class="fas fa-user-plus"></i> Start Tracking for Free
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 <strong>SpendWise AI</strong> — Smart Personal Finance Management System | Dept. of MCA Academic Project</p>
+</footer>
+</body>
+</html>

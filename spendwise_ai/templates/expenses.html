@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}Expenses – SpendWise AI{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+{% block content %}
+<div class="stats-grid" style="grid-template-columns:repeat(2,1fr);max-width:500px;margin-bottom:24px">
+  <div class="stat-card green">
+    <div class="stat-icon green"><i class="fas fa-calendar-day"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(today_total) }}</div>
+    <div class="stat-label">Spent Today</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-calendar-alt"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(month_total) }}</div>
+    <div class="stat-label">Spent This Month</div>
+  </div>
+</div>
+
+<!-- Filters + Add Button -->
+<div class="card mb-4">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-filter text-accent"></i> Filter Expenses</span>
+    <button class="btn btn-primary btn-sm" onclick="openModal('addModal')">
+      <i class="fas fa-plus"></i> Add Expense
+    </button>
+  </div>
+  <form method="GET" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end">
+    <div>
+      <label class="form-label">Category</label>
+      <select name="category" class="form-control">
+        <option value="">All Categories</option>
+        {% for c in categories %}<option value="{{ c }}" {% if c==sel_cat %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label">From Date</label>
+      <input type="date" name="start" class="form-control" value="{{ sel_start }}">
+    </div>
+    <div>
+      <label class="form-label">To Date</label>
+      <input type="date" name="end" class="form-control" value="{{ sel_end }}">
+    </div>
+    <div style="display:flex;gap:8px">
+      <button type="submit" class="btn btn-primary" style="height:44px"><i class="fas fa-search"></i></button>
+      <a href="{{ url_for('expenses') }}" class="btn btn-secondary" style="height:44px"><i class="fas fa-times"></i></a>
+    </div>
+  </form>
+</div>
+
+<!-- Table -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">{{ expenses|length }} Expense{{ 's' if expenses|length != 1 }}</span>
+    <a href="{{ url_for('export_csv') }}" class="btn btn-secondary btn-sm"><i class="fas fa-download"></i> Export CSV</a>
+  </div>
+  {% if expenses %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th>Notes</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for e in expenses %}
+      <tr>
+        <td class="text-muted text-small" style="white-space:nowrap">{{ e.expense_date.strftime('%d %b %Y') }}</td>
+        <td><strong>{{ e.title }}</strong></td>
+        <td><span class="badge badge-{{ e.category.lower() }}">{{ e.category }}</span></td>
+        <td><strong style="color:var(--accent)">₹{{ "%.2f"|format(e.amount) }}</strong></td>
+        <td class="text-muted text-small">{{ e.notes[:40] + '…' if e.notes and e.notes|length > 40 else (e.notes or '—') }}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary btn-sm btn-icon" onclick="openEdit({{ e.id }},'{{ e.title|replace("'","\\'")|replace('"','\\"') }}','{{ e.category }}',{{ e.amount }},'{{ e.expense_date }}','{{ (e.notes or '')|replace("'","\\'")|replace('"','\\"') }}')" title="Edit"><i class="fas fa-edit"></i></button>
+          <form method="POST" action="{{ url_for('delete_expense',eid=e.id) }}" style="display:inline" onsubmit="return confirm('Delete this expense?')">
+            <button type="submit" class="btn btn-danger btn-sm btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:50px 0;color:var(--text2)">
+    <i class="fas fa-search" style="font-size:32px;margin-bottom:12px;opacity:.3"></i>
+    <p>No expenses found for the selected filters.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-plus-circle text-accent"></i> Add New Expense</span>
+      <button class="btn btn-secondary btn-icon" onclick="closeModal('addModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form method="POST" action="{{ url_for('add_expense') }}">
+      <div class="form-group">
+        <label class="form-label">Expense Title</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Grocery shopping" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-control" required>
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount (₹)</label>
+          <input type="number" name="amount" class="form-control" placeholder="0.00" step="0.01" min="0.01" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" name="expense_date" class="form-control" value="{{ today }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes (Optional)</label>
+        <textarea name="notes" class="form-control" rows="2" placeholder="Any additional notes…" style="resize:vertical"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Expense</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title"><i class="fas fa-edit text-accent"></i> Edit Expense</span>
+      <button class="btn btn-secondary btn-icon" onclick="closeModal('editModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form method="POST" id="editForm">
+      <div class="form-group">
+        <label class="form-label">Expense Title</label>
+        <input type="text" name="title" id="editTitle" class="form-control" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" id="editCategory" class="form-control">
+            {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount (₹)</label>
+          <input type="number" name="amount" id="editAmount" class="form-control" step="0.01" min="0.01" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input type="date" name="expense_date" id="editDate" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" id="editNotes" class="form-control" rows="2" style="resize:vertical"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')}))
+function openEdit(id,title,cat,amt,dt,notes){
+  document.getElementById('editForm').action='/expenses/'+id+'/edit';
+  document.getElementById('editTitle').value=title;
+  document.getElementById('editCategory').value=cat;
+  document.getElementById('editAmount').value=amt;
+  document.getElementById('editDate').value=dt;
+  document.getElementById('editNotes').value=notes;
+  openModal('editModal');
+}
+</script>
+{% endblock %}

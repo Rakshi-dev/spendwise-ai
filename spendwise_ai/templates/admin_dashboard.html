@@ -1,0 +1,110 @@
+{% extends 'admin_base.html' %}
+{% block title %}Admin Dashboard – SpendWise AI{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block content %}
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-label">Total Registered Users</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+    <div class="stat-value">{{ active_users }}</div>
+    <div class="stat-label">Active Users</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-icon amber"><i class="fas fa-receipt"></i></div>
+    <div class="stat-value">{{ total_txns }}</div>
+    <div class="stat-label">Total Transactions</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-icon red"><i class="fas fa-chart-bar"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(avg_spending) }}</div>
+    <div class="stat-label">Avg Spending / User</div>
+  </div>
+</div>
+
+<div class="grid-2 mb-4">
+  <!-- Recent Registrations -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-user-plus" style="color:var(--accent)"></i> Recent Registrations</span>
+      <a href="{{ url_for('admin_users') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    {% if recent_users %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for u in recent_users %}
+        <tr>
+          <td><strong>{{ u.name }}</strong></td>
+          <td class="text-muted text-small">{{ u.email }}</td>
+          <td class="text-muted text-small">{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <span class="badge {{ 'badge-active' if u.is_active else 'badge-suspended' }}">
+              {{ 'Active' if u.is_active else 'Suspended' }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:30px;color:var(--text2)">No users yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-receipt" style="color:var(--amber)"></i> Recent Transactions</span>
+    </div>
+    {% if recent_exps %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>User ID</th><th>Title</th><th>Category</th><th>Amount</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for e in recent_exps %}
+        <tr>
+          <td class="text-muted text-small">#{{ e.user_id }}</td>
+          <td>{{ e.title[:25] }}</td>
+          <td><span style="font-size:12px;color:var(--text2)">{{ e.category }}</span></td>
+          <td><strong style="color:var(--accent)">₹{{ "%.0f"|format(e.amount) }}</strong></td>
+          <td class="text-muted text-small">{{ e.expense_date.strftime('%d %b') }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:30px;color:var(--text2)">No transactions yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Platform Summary -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-chart-pie" style="color:var(--purple)"></i> Platform Summary</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px">
+    <div style="background:var(--bg3);border-radius:12px;padding:18px;text-align:center">
+      <div style="font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;margin-bottom:8px">Suspended Users</div>
+      <div style="font-size:28px;font-weight:800;color:var(--red)">{{ total_users - active_users }}</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:12px;padding:18px;text-align:center">
+      <div style="font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;margin-bottom:8px">Avg Txns / User</div>
+      <div style="font-size:28px;font-weight:800;color:var(--blue)">{{ (total_txns / total_users)|int if total_users else 0 }}</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:12px;padding:18px;text-align:center">
+      <div style="font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;margin-bottom:8px">Active Rate</div>
+      <div style="font-size:28px;font-weight:800;color:var(--accent)">{{ "%.0f"|format((active_users/total_users*100) if total_users else 0) }}%</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

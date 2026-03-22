@@ -1,0 +1,88 @@
+{% extends 'admin_base.html' %}
+{% block title %}Manage Users – SpendWise AI Admin{% endblock %}
+{% block page_title %}Manage Users{% endblock %}
+{% block content %}
+
+<div class="card mb-4" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <div>
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px">
+      All Registered Users <span style="color:var(--text2);font-size:14px;font-weight:400">({{ users|length }} total)</span>
+    </div>
+    <div class="text-muted text-small" style="margin-top:4px">Manage user accounts, view activity, suspend or delete accounts.</div>
+  </div>
+</div>
+
+<div class="card">
+  {% if users %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Joined</th>
+          <th>Last Login</th>
+          <th>Notifications</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="text-muted text-small">{{ u.id }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));
+              display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">
+              {{ u.name[0].upper() }}
+            </div>
+            <strong>{{ u.name }}</strong>
+          </div>
+        </td>
+        <td class="text-muted text-small">{{ u.email }}</td>
+        <td class="text-muted text-small">{{ u.created_at.strftime('%d %b %Y') }}</td>
+        <td class="text-muted text-small">
+          {% if u.last_login %}{{ u.last_login.strftime('%d %b %Y') }}{% else %}<span style="opacity:.5">Never</span>{% endif %}
+        </td>
+        <td>
+          {% if u.email_notify %}
+            <span style="color:var(--accent);font-size:12px"><i class="fas fa-check-circle"></i> On</span>
+          {% else %}
+            <span style="color:var(--text3);font-size:12px"><i class="fas fa-times-circle"></i> Off</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="badge {{ 'badge-active' if u.is_active else 'badge-suspended' }}">
+            <i class="fas fa-{{ 'circle' if u.is_active else 'ban' }}"></i>
+            {{ 'Active' if u.is_active else 'Suspended' }}
+          </span>
+        </td>
+        <td style="white-space:nowrap">
+          <form method="POST" action="{{ url_for('admin_toggle_user', uid=u.id) }}" style="display:inline">
+            <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-success' }}" title="{{ 'Suspend' if u.is_active else 'Activate' }}">
+              <i class="fas fa-{{ 'ban' if u.is_active else 'check' }}"></i>
+              {{ 'Suspend' if u.is_active else 'Activate' }}
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('admin_delete_user', uid=u.id) }}" style="display:inline"
+                onsubmit="return confirm('Permanently delete user {{ u.name }}? This will remove all their data.')">
+            <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px 0;color:var(--text2)">
+    <i class="fas fa-users" style="font-size:40px;opacity:.2;margin-bottom:16px"></i>
+    <p>No users registered yet.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
